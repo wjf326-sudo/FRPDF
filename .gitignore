@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+*.egg-info/
+
+build/
+dist/
+reports/
+
+tests/corpus/real/*
+!tests/corpus/real/.gitkeep

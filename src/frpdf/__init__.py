@@ -1,0 +1,1 @@
+"""FRPDF desktop PDF editor."""

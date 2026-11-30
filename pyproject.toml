@@ -1,0 +1,70 @@
+[project]
+name = "frpdf"
+version = "1.0.0"
+description = "免费开源的 Windows PDF 编辑器"
+requires-python = ">=3.12"
+license = "AGPL-3.0-only"
+dependencies = [
+    "fonttools>=4.55",
+    "numpy>=1.26",
+    "openpyxl>=3.1,<4",
+    "Pillow>=10.0.1",
+    "pikepdf>=9",
+    "pymupdf-lite>=2.1",
+    "PySide6-Essentials>=6.8,<7",
+    "python-docx>=1.2,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "ruff>=0.8",
+]
+build = ["PyInstaller>=6.12,<7"]
+phase07 = ["PyInstaller>=6.12,<7"]
+word-graphics = [
+    "opencv-python-headless>=4.8,<5",
+]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["frpdf*"]
+
+[tool.setuptools.package-data]
+"frpdf.vendor.pdf2docx" = ["LICENSE", "VENDOR.md"]
+
+[tool.setuptools.data-files]
+"share/frpdf" = ["assets/icons/frpdf.ico", "assets/icons/frpdf.png"]
+"share/frpdf/docs" = ["docs/user-guide.md"]
+"share/frpdf/licenses" = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+"share/frpdf/fonts" = [
+    "assets/fonts/NotoSansSC-Regular.otf",
+    "assets/fonts/NotoSansSC-Bold.otf",
+    "assets/fonts/NotoSerifSC-Regular.otf",
+    "assets/fonts/NotoSerifSC-Bold.otf",
+    "assets/fonts/OFL.txt",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "scripts", "tests"]
+extend-exclude = ["assets", "build", "dist", "docs", "reports", "src/frpdf/vendor/pdf2docx", "tests/corpus"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+qt_api = "pyside6"
+testpaths = ["tests"]
+pythonpath = [".", "scripts", "src"]
+markers = [
+    "visual: PDF rendering regression checks",
+    "slow: opt-in PDF performance and memory benchmarks",
+]
+addopts = "-q"

@@ -1,0 +1,272 @@
+{
+  "stage": "0.1",
+  "page_size": [
+    612.0,
+    792.0
+  ],
+  "subset": "每个文件保存前调用 Document.subset_fonts(fallback=True)。内置区域 OTF 在写入前将 CFF 的 CID 对齐 GID，保留对应轮廓。MuPDF 默认的 pdf_subset_fonts2 对 Noto CJK 静态 OTF 会报 Reserved charstring byte / Index bounds，字体保持原样；fallback 改由 fontTools 裁剪未使用字形。",
+  "text_extraction": "用这些 Noto OTF 写出的部分汉字，MuPDF 提取到的是兼容区码位：落→U+F918、行→U+FA08、路→U+F937、不→U+F967。NFKC 规范化后与写入的字符相同。内置 china-ss 没有这个现象。",
+  "samples": [
+    {
+      "id": "zh_serif",
+      "file": "zh_serif.pdf",
+      "title": "中文宋体段落",
+      "summary": "Noto Serif SC 的 Regular 与 Bold 各写一段横排中文。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "宋体段落：横排中文使用衬线字体。",
+          "这是同一页上的粗体宋体。"
+        ]
+      ],
+      "expected": [
+        "两段文字都能按原文提取。",
+        "Regular 段的字体名包含 Noto Serif SC，且不含 Bold。",
+        "Bold 段的字体名包含 Noto Serif SC 和 Bold。"
+      ]
+    },
+    {
+      "id": "zh_sans",
+      "file": "zh_sans.pdf",
+      "title": "中文黑体段落",
+      "summary": "Noto Sans SC 的 Regular 与 Bold 各写一段横排中文。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "黑体段落：横排中文使用无衬线字体。",
+          "这是同一页上的粗体黑体。"
+        ]
+      ],
+      "expected": [
+        "两段文字都能按原文提取。",
+        "Regular 段的字体名包含 Noto Sans SC，且不含 Bold。",
+        "Bold 段的字体名包含 Noto Sans SC 和 Bold。"
+      ]
+    },
+    {
+      "id": "zh_en_mixed",
+      "file": "zh_en_mixed.pdf",
+      "title": "中英混排",
+      "summary": "同一基线上，中文用 Noto Sans SC，英文用 PyMuPDF 内置 Helvetica（MuPDF 记为 Nimbus Sans）。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "中英混排",
+          "Mixed Latin 2026"
+        ]
+      ],
+      "expected": [
+        "中文和英文都能提取，并且位于同一行。",
+        "英文字段在中文字段右侧。",
+        "中文字体名包含 Noto Sans SC，英文字体是内置的 Helvetica / Nimbus Sans。"
+      ]
+    },
+    {
+      "id": "two_column",
+      "file": "two_column.pdf",
+      "title": "双栏",
+      "summary": "左右两栏各两行中文，中间留出空档。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "左栏第一行",
+          "左栏第二行",
+          "右栏第一行",
+          "右栏第二行"
+        ]
+      ],
+      "expected": [
+        "四行文字都能提取。",
+        "左栏文字的右边界在页面中线以左，右栏文字的左边界在中线以右。",
+        "两栏第一行的基线高度一致。"
+      ]
+    },
+    {
+      "id": "text_over_image",
+      "file": "text_over_image.pdf",
+      "title": "图片上叠文字",
+      "summary": "先画一张实色图片，再把文字画在图片矩形内部。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "叠在图片上"
+        ]
+      ],
+      "expected": [
+        "页面有一个 Image XObject，文字中心落在该图片的 bbox 内。",
+        "内容流里图片的 Do 出现在这段文字之前，因此文字盖在图片上。"
+      ]
+    },
+    {
+      "id": "clipped_image",
+      "file": "clipped_image.pdf",
+      "title": "带裁剪路径的图片",
+      "summary": "图片矩形大于裁剪矩形，裁剪用 W 操作符而不是把图片本身裁小。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "裁剪路径外的图片像素不应出现"
+        ]
+      ],
+      "expected": [
+        "内容流在图片 Do 之前有 re、W、n。",
+        "W 使用的矩形严格位于图片放置矩形内部。",
+        "裁剪矩形中心像素是图片颜色，图片矩形内但裁剪外的像素仍是页面底色。"
+      ]
+    },
+    {
+      "id": "inline_image",
+      "file": "inline_image.pdf",
+      "title": "内联图片",
+      "summary": "4×4 的 RGB 样本直接写在内容流的 BI/ID/EI 里，不建 Image XObject。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "内联图片旁边的文字"
+        ]
+      ],
+      "expected": [
+        "pikepdf 解析出恰好一个内联图像，宽高为 4×4，样本字节与写入时一致。",
+        "page.get_images() 为空，get_image_info() 给出的 xref 为 0。",
+        "页面 Resources 里没有 Subtype 为 Image 的 XObject。"
+      ]
+    },
+    {
+      "id": "shared_image",
+      "file": "shared_image.pdf",
+      "title": "多页共享图片",
+      "summary": "两页把同一张图片放在不同位置。",
+      "page_count": 2,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "第一页的共享图片"
+        ],
+        [
+          "第二页的共享图片"
+        ]
+      ],
+      "expected": [
+        "两页 get_images() 返回同一个 xref。",
+        "pikepdf 中两页 Image XObject 的对象号相同，全文只有这一个图像对象。",
+        "两页上的图片 bbox 不同。"
+      ]
+    },
+    {
+      "id": "rotated_90",
+      "file": "rotated_90.pdf",
+      "title": "旋转 90° 的页面",
+      "summary": "文字仍按未旋转的用户空间书写，页面字典带 /Rotate 90。",
+      "page_count": 1,
+      "rotation": 90,
+      "texts_by_page": [
+        [
+          "旋转九十度的页面"
+        ]
+      ],
+      "expected": [
+        "page.rotation 为 90，页面对象的 /Rotate 为 90。",
+        "显示用的 page.rect 宽高与 MediaBox 对调。",
+        "文字仍能按原文提取。"
+      ]
+    },
+    {
+      "id": "cropbox_offset",
+      "file": "cropbox_offset.pdf",
+      "title": "CropBox 偏移",
+      "summary": "MediaBox 是整页，CropBox 的左下角离开原点，框外另有一段标记。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "INSIDE-CROP",
+          "裁剪框内的文字"
+        ]
+      ],
+      "expected": [
+        "MediaBox 为 [0 0 612 792]，CropBox 为 [72 144 540 700]。",
+        "OUTSIDE-CROP 的文字位置在 CropBox 之外，INSIDE-CROP 在 CropBox 之内。",
+        "框内中文可以提取。"
+      ]
+    },
+    {
+      "id": "shared_form_header",
+      "file": "shared_form_header.pdf",
+      "title": "多页共享的页眉 Form",
+      "summary": "页眉画在一个 Form XObject 里，两页的 Do 引用这同一个对象。",
+      "page_count": 2,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "SHARED-HEADER",
+          "共享页眉",
+          "PAGE-1-BODY",
+          "第一页正文"
+        ],
+        [
+          "SHARED-HEADER",
+          "共享页眉",
+          "PAGE-2-BODY",
+          "第二页正文"
+        ]
+      ],
+      "expected": [
+        "两页的 Form XObject 对象号相同，Subtype 为 Form，BBox 高度为 48。",
+        "SHARED-HEADER 出现在 Form 的内容流中，不出现在页面自己的内容流中。",
+        "两页都能提取到同一句页眉，正文各不相同。"
+      ]
+    },
+    {
+      "id": "subset_font",
+      "file": "subset_font.pdf",
+      "title": "子集字体",
+      "summary": "写入一句中文后调用 subset_fonts，未使用的字形不再留在嵌入字体里。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "子集字体样本：只应嵌入这些字。"
+        ]
+      ],
+      "expected": [
+        "嵌入字体的 BaseFont 带六位大写子集前缀。",
+        "原文仍能提取。",
+        "用过的“集”仍有字形，源字体里有、句子里没有的“龘”已被去掉。",
+        "嵌入字体小于源 OTF 的一半。"
+      ]
+    },
+    {
+      "id": "table",
+      "file": "table.pdf",
+      "title": "带表格的页面",
+      "summary": "用矢量线画 3×3 表格，单元格文字使用 PyMuPDF 内置 china-ss。",
+      "page_count": 1,
+      "rotation": 0,
+      "texts_by_page": [
+        [
+          "品名",
+          "数量",
+          "单价",
+          "钢笔",
+          "2",
+          "12.50",
+          "纸张",
+          "10",
+          "3.00"
+        ]
+      ],
+      "expected": [
+        "横线和竖线各至少 4 条。",
+        "单元格字体资源名是 china-ss，并且没有嵌入字体文件。",
+        "find_tables() 读回的单元格与写入内容一致。"
+      ]
+    }
+  ]
+}

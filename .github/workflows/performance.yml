@@ -1,0 +1,44 @@
+name: Nightly Windows performance
+
+on:
+  schedule:
+    - cron: "45 19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      FRPDF_RUN_PERF: "1"
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          architecture: x64
+          cache: pip
+
+      - name: Verify bundled fonts
+        run: python scripts/fetch_fonts.py
+
+      - name: Install dependencies
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run slow performance tests
+        run: python -m pytest -m slow -s --basetemp=reports/nightly-perf/pytest
+
+      - name: Upload performance results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: FRPDF-nightly-performance
+          path: reports/nightly-perf/pytest/**/benchmark-nightly.json
+          if-no-files-found: error
