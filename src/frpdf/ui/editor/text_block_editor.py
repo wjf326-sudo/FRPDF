@@ -593,7 +593,8 @@ class TextBlockEditor(QGraphicsTextItem):
         font.setKerning(False)
         font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
         font.setStyleStrategy(QFont.StyleStrategy.NoFontMerging)
-        for feature in ("liga", "clig", "dlig", "hlig", "rlig", "calt", "kern"):
+        # MuPDF writes the cmap glyph. Disable locale-dependent Qt substitutions too.
+        for feature in ("liga", "clig", "dlig", "hlig", "rlig", "calt", "kern", "locl"):
             font.setFeature(QFont.Tag(feature), 0)
         return font
 

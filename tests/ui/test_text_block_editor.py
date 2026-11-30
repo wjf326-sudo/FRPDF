@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pymupdf
 import pytest
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QLocale, QPointF, QRectF, Qt
 from PySide6.QtGui import QInputMethodEvent, QKeyEvent, QRawFont, QTextCursor
 from PySide6.QtWidgets import QGraphicsScene
 from pytestqt.qtbot import QtBot
@@ -60,22 +60,30 @@ def _qt_line_ends(editor: TextBlockEditor) -> list[QPointF]:
     return endpoints
 
 
-def test_preserves_baseline_spaces_and_caret_on_offset_page(qtbot: QtBot) -> None:
-    _, scene = _view(qtbot)
-    page = scene.addRect(0, 0, 612, 792)
-    page.setPos(23, 115)
-    with PdfDocument.open(CORPUS / "zh_en_mixed.pdf") as document:
-        (block,) = extract_blocks(document, 0)
-        editor = TextBlockEditor(
-            block, block.bbox, FontResolver(system_fonts=()), document, 0, page
-        )
-        editor.begin_at(QPointF(126, 155))
-        assert editor.text() == block.text and "\u00a0" in editor.text()
-        assert 0 < editor.textCursor().position() < len(block.text)
-        runs = editor.positioned_runs()
-        assert runs[0].x == pytest.approx(block.bbox[0], abs=0.01)
-        assert runs[0].baseline == pytest.approx(block.lines[0].baseline, abs=0.01)
-        assert not document.is_dirty and not document.can_undo
+@pytest.mark.parametrize("locale_name", ["zh_CN", "en_US"])
+def test_preserves_baseline_spaces_and_caret_on_offset_page(qtbot: QtBot, locale_name: str) -> None:
+    previous_locale = QLocale()
+    QLocale.setDefault(QLocale(locale_name))
+    try:
+        _, scene = _view(qtbot)
+        page = scene.addRect(0, 0, 612, 792)
+        page.setPos(23, 115)
+        with PdfDocument.open(CORPUS / "zh_en_mixed.pdf") as document:
+            (block,) = extract_blocks(document, 0)
+            editor = TextBlockEditor(
+                block, block.bbox, FontResolver(system_fonts=()), document, 0, page
+            )
+            editor.begin_at(QPointF(126, 155))
+            assert editor.text() == block.text and "\u00a0" in editor.text()
+            assert 0 < editor.textCursor().position() < len(block.text)
+            runs = editor.positioned_runs()
+            preview_text = "".join(run.text for run in runs)
+            assert "\u00a0" in preview_text and preview_text.endswith("2026")
+            assert runs[0].x == pytest.approx(block.bbox[0], abs=0.01)
+            assert runs[0].baseline == pytest.approx(block.lines[0].baseline, abs=0.01)
+            assert not document.is_dirty and not document.can_undo
+    finally:
+        QLocale.setDefault(previous_locale)
 
 
 def test_initial_editor_resolves_once_for_all_lines_using_the_same_face(
