@@ -1,0 +1,2 @@
+# The font verification script checks the official license bytes by SHA-256.
+assets/fonts/OFL.txt -text
