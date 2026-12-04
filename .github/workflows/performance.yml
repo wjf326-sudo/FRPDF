@@ -34,7 +34,9 @@ jobs:
         run: python -m pip install -e ".[dev]"
 
       - name: Run slow performance tests
-        run: python -m pytest -m slow -s --basetemp=reports/nightly-perf/pytest
+        run: |
+          New-Item -ItemType Directory -Force -Path reports/nightly-perf | Out-Null
+          python -m pytest -m slow -s --basetemp=reports/nightly-perf/pytest
 
       - name: Upload performance results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
