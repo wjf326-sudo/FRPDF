@@ -15,6 +15,7 @@ python -m pip install -e ".[dev,build]"
 
 ```powershell
 $env:FRPDF_RUN_PERF = '1'
+New-Item -ItemType Directory -Force -Path reports/nightly-perf | Out-Null
 python -m pytest -m slow -s --basetemp=reports/nightly-perf/pytest
 ```
 
